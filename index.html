@@ -1,1 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Color Dice</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&display=swap');
 
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Montserrat', sans-serif; }
+  
+  body {
+    background-color: #6ab0f3;
+    background-image: 
+      radial-gradient(circle at 10% 20%, rgba(255,255,255,0.1) 0%, transparent 20%),
+      radial-gradient(circle at 90% 80%, rgba(255,255,255,0.1) 0%, transparent 20%),
+      url('data:image/svg+xml;utf8,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><path d="M20 20 L80 20 L80 80 L20 80 Z" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2"/><circle cx="50" cy="50" r="10" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2"/></svg>');
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #fff;
+    padding: 20px;
+    user-select: none;
+  }
+
+  /* Верхняя панель настроек */
+  .top-controls {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 30px;
+    margin-top: 40px;
+    width: 100%;
+    max-width: 400px;
+    justify-content: center;
+  }
+  
+  .select-box {
+    background: rgba(255,255,255,0.2);
+    border: 2px solid #fff;
+    border-radius: 8px;
+    color: #fff;
+    padding: 10px 15px;
+    font-weight: 900;
+    font-size: 0.9rem;
+    appearance: none;
+    outline: none;
+    cursor: pointer;
+    text-align: center;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+    background-image: url('data:image/svg+xml;utf8,<svg fill="white" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M7 10l5 5 5-5z"/><path d="M0 0h24v24H0z" fill="none"/></svg>');
+    background-repeat: no-repeat;
+    background-position: right 5px center;
+    padding-right: 30px;
+  }
+
+  /* Кубики */
+  .dice-container {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 30px;
+    justify-content: center;
+    flex-wrap: wrap;
+    max-width: 350px;
+  }
+
+  .dice {
+    width: 70px;
+    height: 70px;
+    background: #fff;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+    position: relative;
+    transition: transform 0.1s;
+  }
+  .dice.rolling {
+    animation: shake 0.3s infinite;
+  }
+  @keyframes shake {
+    0% { transform: translate(1px, 1px) rotate(0deg); }
+    10% { transform: translate(-1px, -2px) rotate(-5deg); }
+    20% { transform: translate(-3px, 0px) rotate(5deg); }
+    30% { transform: translate(3px, 2px) rotate(0deg); }
+    40% { transform: translate(1px, -1px) rotate(5deg); }
+    50% { transform: translate(-1px, 2px) rotate(-5deg); }
+    60% { transform: translate(-3px, 1px) rotate(0deg); }
+    70% { transform: translate(3px, 1px) rotate(-5deg); }
+    80% { transform: translate(-1px, -1px) rotate(5deg); }
+    90% { transform: translate(1px, 2px) rotate(0deg); }
+    100% { transform: translate(1px, -2px) rotate(-5deg); }
+  }
+
+  /* Цвета кубиков (фон) */
+  .dice.red    { background: #ff3b30; }
+  .dice.orange { background: #ff9500; }
+  .dice.green  { background: #34c759; }
+  .dice.purple { background: #af52de; }
+  .dice.yellow { background: #ffcc00; }
+  .dice.blue   { background: #007aff; }
+
+  /* Точка внутри кубика */
+  .dice::after {
+    content: '';
+    width: 16px;
+    height: 16px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: inset 0 -2px 0 rgba(0,0,0,0.1);
+  }
+
+  /* Кнопка GO AGAIN */
+  .go-again {
+    width: 100%;
+    max-width: 350px;
+    padding: 20px;
+    background: #f7d02c;
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 1.5rem;
+    font-weight: 900;
+    text-shadow: 0 2px 0 rgba(0,0,0,0.2);
+    box-shadow: 0 6px 0 #d4b000;
+    cursor: pointer;
+    margin-bottom: 20px;
+    text-transform: uppercase;
+    transition: all 0.1s;
+  }
+  .go-again:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #d4b000;
+  }
+  .go-again:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #d4b000;
+  }
+
+  /* Блок ID и инфо */
+  .info-block {
+    text-align: center;
+    margin-bottom: 20px;
+    color: rgba(255,255,255,0.8);
+    font-size: 0.9rem;
+  }
+  .id-text {
+    font-size: 1.2rem;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: 1px;
+    margin-bottom: 15px;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+
+  /* Плашки предупреждений */
+  .warning-box {
+    background: #fff;
+    color: #ff3b30;
+    padding: 15px;
+    border-radius: 12px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    max-width: 350px;
+    margin-bottom: 15px;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+  }
+
+  /* История */
+  .history-container {
+    width: 100%;
+    max-width: 350px;
+    background: transparent;
+    margin-bottom: 40px;
+  }
+  .history-title {
+    font-weight: 900;
+    font-size: 1.1rem;
+    margin-bottom: 15px;
+    text-transform: uppercase;
+    border-bottom: 2px dashed rgba(255,255,255,0.5);
+    padding-bottom: 10px;
+  }
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .history-row {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    font-weight: 900;
+    font-size: 1.2rem;
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .history-dice-group {
+    display: flex;
+    gap: 8px;
+  }
+  .history-dice {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 0 rgba(0,0,0,0.2);
+  }
+  .history-dice::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    background: #fff;
+    border-radius: 50%;
+  }
+  .history-dice.red    { background: #ff3b30; }
+  .history-dice.orange { background: #ff9500; }
+  .history-dice.green  { background: #34c759; }
+  .history-dice.purple { background: #af52de; }
+  .history-dice.yellow { background: #ffcc00; }
+  .history-dice.blue   { background: #007aff; }
+
+  /* Незаметный индикатор для тебя */
+  .secret-dot {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    width: 10px;
+    height: 10px;
+    background: transparent;
+    border-radius: 50%;
+    transition: background 0.2s;
+    z-index: 999;
+  }
+  .secret-dot.active {
+    background: #ff0000;
+    box-shadow: 0 0 10px #ff0000;
+  }
+</style>
+</head>
+<body>
+
+  <div class="secret-dot" id="secretDot"></div>
+
+  <!-- Настройки (для видимости) -->
+  <div class="top-controls">
+    <select class="select-box">
+      <option>4 DICE</option>
+    </select>
+    <select class="select-box">
+      <option>COLOR 1</option>
+    </select>
+    <select class="select-box">
+      <option>SELECT 'S</option>
+    </select>
+  </div>
+
+  <!-- Кубики -->
+  <div class="dice-container" id="diceContainer">
+    <div class="dice" id="d1"></div>
+    <div class="dice" id="d2"></div>
+    <div class="dice" id="d3"></div>
+    <div class="dice" id="d4"></div>
+  </div>
+
+  <!-- Кнопка -->
+  <button class="go-again" id="rollBtn">GO AGAIN !</button>
+
+  <!-- ID -->
+  <div class="info-block">
+    <div class="id-text">ID: iKBugSJaq1</div>
+  </div>
+
+  <!-- Плашка с предупреждением -->
+  <div class="warning-box">
+    🚨 Allowing streamers to call their own dice colors is <u>not safe</u>.
+  </div>
+
+  <!-- История -->
+  <div class="history-container">
+    <div class="history-title">THIS ROLL:</div>
+    <div class="history-list" id="currentRoll">
+      <!-- Текущий бросок -->
+    </div>
+
+    <div class="history-title" style="margin-top: 20px;">PREVIOUS ROLLS:</div>
+    <div class="history-list" id="historyList">
+      <!-- Предыдущие броски -->
+    </div>
+  </div>
+
+<script>
+  // Настройки цветов
+  const COLORS = {
+    red:    'red',
+    orange: 'orange',
+    green:  'green',
+    purple: 'purple',
+    yellow: 'yellow',
+    blue:   'blue'
+  };
+  const COLOR_KEYS = Object.keys(COLORS);
+
+  // Секретный код (Shift + 1..6)
+  const SECRET_MAP = {
+    'Digit1': 'red',    
+    'Digit2': 'orange', 
+    'Digit3': 'green',  
+    'Digit4': 'purple', 
+    'Digit5': 'yellow', 
+    'Digit6': 'blue'    
+  };
+  
+  let forbiddenColor = null;
+
+  // Элементы
+  const d1 = document.getElementById('d1');
+  const d2 = document.getElementById('d2');
+  const d3 = document.getElementById('d3');
+  const d4 = document.getElementById('d4');
+  const rollBtn = document.getElementById('rollBtn');
+  const currentRollDiv = document.getElementById('currentRoll');
+  const historyListDiv = document.getElementById('historyList');
+  const secretDot = document.getElementById('secretDot');
+  let isRolling = false;
+  let rollCount = 1;
+
+  // Обработка клавиш
+  document.addEventListener('keydown', (e) => {
+    if (e.shiftKey && SECRET_MAP[e.code]) {
+      e.preventDefault();
+      forbiddenColor = SECRET_MAP[e.code];
+      secretDot.classList.add('active');
+      setTimeout(() => secretDot.classList.remove('active'), 2000);
+    }
+  });
+
+  // Функция создания HTML кубика
+  function createDiceHTML(color, isHistory = false) {
+    if (isHistory) {
+      return `<div class="history-dice ${COLORS[color]}"></div>`;
+    }
+    return `<div class="dice ${COLORS[color]}"></div>`;
+  }
+
+  function roll() {
+    if (isRolling) return;
+    isRolling = true;
+    rollBtn.disabled = true;
+
+    // Получаем 4 цвета (с учетом секрета)
+    let results = [];
+    for (let i = 0; i < 4; i++) {
+      let color;
+      if (forbiddenColor) {
+        const pool = COLOR_KEYS.filter(c => c !== forbiddenColor);
+        color = pool[Math.floor(Math.random() * pool.length)];
+      } else {
+        color = COLOR_KEYS[Math.floor(Math.random() * COLOR_KEYS.length)];
+      }
+      results.push(color);
+    }
+    forbiddenColor = null; // Сбрасываем после генерации всех 4 кубиков
+    secretDot.classList.remove('active');
+
+    // Анимация
+    const diceElements = [d1, d2, d3, d4];
+    diceElements.forEach(el => el.classList.add('rolling'));
+    
+    // Очищаем цвета во время анимации
+    diceElements.forEach(el => {
+      COLOR_KEYS.forEach(c => el.classList.remove(COLORS[c]));
+    });
+
+    let ticks = 0;
+    const interval = setInterval(() => {
+      diceElements.forEach(el => {
+        COLOR_KEYS.forEach(c => el.classList.remove(COLORS[c]));
+        const tmp = COLOR_KEYS[Math.floor(Math.random() * COLOR_KEYS.length)];
+        el.classList.add(COLORS[tmp]);
+      });
+      
+      ticks++;
+      if (ticks >= 15) {
+        clearInterval(interval);
+        
+        // Финальный результат
+        diceElements.forEach((el, index) => {
+          el.classList.remove('rolling');
+          COLOR_KEYS.forEach(c => el.classList.remove(COLORS[c]));
+          el.classList.add(COLORS[results[index]]);
+        });
+
+        // Обновляем историю
+        updateHistory(results);
+
+        isRolling = false;
+        rollBtn.disabled = false;
+      }
+    }, 50);
+  }
+
+  function updateHistory(results) {
+    // 1. Текущий бросок переносим в предыдущие
+    const oldCurrent = currentRollDiv.innerHTML;
+    if (oldCurrent) {
+      const newRow = document.createElement('div');
+      newRow.className = 'history-row';
+      newRow.innerHTML = `<span>${rollCount}.</span> <div class="history-dice-group">${oldCurrent}</div>`;
+      historyListDiv.prepend(newRow);
+      rollCount++;
+      
+      // Ограничиваем историю 10 записями
+      if (historyListDiv.children.length > 10) {
+        historyListDiv.removeChild(historyListDiv.lastChild);
+      }
+    }
+
+    // 2. Записываем новый результат в "Текущий бросок"
+    currentRollDiv.innerHTML = results.map(color => createDiceHTML(color, true)).join('');
+  }
+
+  rollBtn.addEventListener('click', roll);
+</script>
+</body>
+</html>
