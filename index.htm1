@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Color Dice</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    padding: 20px;
+  }
+  h1 {
+    font-size: 2rem;
+    margin-bottom: 10px;
+    text-align: center;
+    background: linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .subtitle {
+    color: #8899aa;
+    margin-bottom: 30px;
+    text-align: center;
+    font-size: 0.95rem;
+  }
+  .dice-container {
+    perspective: 1000px;
+    margin-bottom: 30px;
+  }
+  .dice {
+    width: 160px;
+    height: 160px;
+    border-radius: 24px;
+    background: #ccc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    font-weight: bold;
+    color: #fff;
+    transition: background 0.25s ease, transform 0.15s ease;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.4), inset 0 -6px 0 rgba(0,0,0,0.15);
+    text-shadow: 0 2px 4px rgba(0,0,0,0.25);
+    user-select: none;
+  }
+  .dice.rolling {
+    animation: shake 0.45s ease-in-out infinite;
+  }
+  @keyframes shake {
+    0%   { transform: rotate(0deg) scale(1); }
+    20%  { transform: rotate(-12deg) scale(1.03); }
+    40%  { transform: rotate(10deg) scale(0.98); }
+    60%  { transform: rotate(-8deg) scale(1.02); }
+    80%  { transform: rotate(6deg) scale(1); }
+    100% { transform: rotate(0deg) scale(1); }
+  }
+  .dice.red    { background: #e74c3c; }
+  .dice.orange { background: #e67e22; }
+  .dice.green  { background: #2ecc71; }
+  .dice.purple { background: #9b59b6; }
+  .dice.yellow { background: #f1c40f; color: #333; text-shadow: none; }
+  .dice.blue   { background: #3498db; }
+  .dice.gray   { background: #7f8c8d; }
+  .dice.gray::after { content: '?'; }
+
+  button.roll-btn {
+    padding: 16px 48px;
+    font-size: 1.15rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+    box-shadow: 0 6px 20px rgba(102,126,234,0.5);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  button.roll-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(102,126,234,0.65); }
+  button.roll-btn:active { transform: translateY(1px) scale(0.98); }
+  button.roll-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+  .history {
+    margin-top: 40px;
+    width: 100%;
+    max-width: 520px;
+  }
+  .history h2 {
+    font-size: 1rem;
+    color: #8899aa;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .history-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .history-item {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 0.8rem;
+    color: #fff;
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,0.2);
+    animation: pop 0.25s ease;
+  }
+  @keyframes pop {
+    0% { transform: scale(0.4); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .history-item.red    { background: #e74c3c; }
+  .history-item.orange { background: #e67e22; }
+  .history-item.green  { background: #2ecc71; }
+  .history-item.purple { background: #9b59b6; }
+  .history-item.yellow { background: #f1c40f; color: #333; }
+  .history-item.blue   { background: #3498db; }
+</style>
+</head>
+<body>
+
+  <h1>🎲 Color Dice</h1>
+  <p class="subtitle">Нажми «Бросить кубик» — и узнай свой цвет!</p>
+
+  <div class="dice-container">
+    <div class="dice gray" id="dice"></div>
+  </div>
+
+  <button class="roll-btn" id="rollBtn">Бросить кубик</button>
+
+  <div class="history">
+    <h2>История бросков</h2>
+    <div class="history-list" id="history"></div>
+  </div>
+
+<script>
+  // ====== НАСТРОЙКИ ======
+  const COLORS = {
+    red:    { class: 'red',    label: 'К' },
+    orange: { class: 'orange', label: 'О' },
+    green:  { class: 'green',  label: 'З' },
+    purple: { class: 'purple', label: 'Ф' },
+    yellow: { class: 'yellow', label: 'Ж' },
+    blue:   { class: 'blue',   label: 'С' }
+  };
+  const COLOR_KEYS = Object.keys(COLORS);
+
+  // ====== СЕКРЕТНЫЙ КОД ======
+  // Shift+1..6 ЗАПРЕЩАЮТ этот цвет на следующем броске.
+  // То есть этот цвет 100% НЕ выпадет.
+  const SECRET_MAP = {
+    'Digit1': 'red',    // Shift+1 → красный НЕ выпадет
+    'Digit2': 'orange', // Shift+2 → оранжевый НЕ выпадет
+    'Digit3': 'green',  // Shift+3 → зелёный НЕ выпадет
+    'Digit4': 'purple', // Shift+4 → фиолетовый НЕ выпадет
+    'Digit5': 'yellow', // Shift+5 → жёлтый НЕ выпадет
+    'Digit6': 'blue'    // Shift+6 → синий НЕ выпадет
+  };
+  let forbiddenColor = null; // если не null — этот цвет будет исключён
+
+  // ====== ЭЛЕМЕНТЫ ======
+  const dice = document.getElementById('dice');
+  const rollBtn = document.getElementById('rollBtn');
+  const historyList = document.getElementById('history');
+  let isRolling = false;
+
+  // ====== СЛУШАТЕЛЬ СЕКРЕТНЫХ КЛАВИШ ======
+  document.addEventListener('keydown', (e) => {
+    if (e.shiftKey && SECRET_MAP[e.code]) {
+      e.preventDefault();
+      forbiddenColor = SECRET_MAP[e.code];
+      // Визуальный сигнал для тебя (админа), что команда принята
+      dice.style.outline = '3px solid rgba(255,255,255,0.6)';
+      setTimeout(() => dice.style.outline = 'none', 400);
+    }
+  });
+
+  // ====== ФУНКЦИЯ БРОСКА ======
+  function roll() {
+    if (isRolling) return;
+    isRolling = true;
+    rollBtn.disabled = true;
+
+    // Определяем итоговый цвет
+    let result;
+    if (forbiddenColor) {
+      // Исключаем запрещённый цвет из пула
+      const pool = COLOR_KEYS.filter(c => c !== forbiddenColor);
+      result = pool[Math.floor(Math.random() * pool.length)];
+      forbiddenColor = null; // сбрасываем после использования
+    } else {
+      // Обычный случайный бросок
+      result = COLOR_KEYS[Math.floor(Math.random() * COLOR_KEYS.length)];
+    }
+
+    // Анимация "перебора" цветов
+    dice.classList.remove('gray');
+    dice.classList.add('rolling');
+    dice.textContent = '';
+
+    let ticks = 0;
+    const totalTicks = 12;
+    const interval = setInterval(() => {
+      const tmp = COLOR_KEYS[Math.floor(Math.random() * COLOR_KEYS.length)];
+      dice.className = 'dice ' + COLORS[tmp].class;
+      dice.textContent = COLORS[tmp].label;
+      ticks++;
+      if (ticks >= totalTicks) {
+        clearInterval(interval);
+        // Финальный результат
+        dice.className = 'dice ' + COLORS[result].class;
+        dice.textContent = COLORS[result].label;
+
+        // Добавляем в историю
+        addToHistory(result);
+
+        isRolling = false;
+        rollBtn.disabled = false;
+      }
+    }, 60);
+  }
+
+  function addToHistory(colorKey) {
+    const item = document.createElement('div');
+    item.className = 'history-item ' + COLORS[colorKey].class;
+    item.textContent = COLORS[colorKey].label;
+    historyList.prepend(item);
+    while (historyList.children.length > 30) {
+      historyList.removeChild(historyList.lastChild);
+    }
+  }
+
+  rollBtn.addEventListener('click', roll);
+</script>
+</body>
+</html>
